@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Convert images to WebP privately in your browser. Your files never leave your device." />
+  <title>WebP Converter — Private, Local Image Conversion</title>
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ============ HEADER ============ -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <img src="assets/icons/icon.svg" alt="WebP Converter logo" class="brand-logo" width="36" height="36" />
+        <div class="brand-text">
+          <h1 class="brand-name" data-app-name>WebP Converter</h1>
+          <p class="brand-tagline" data-tagline>Your files never leave your device.</p>
+        </div>
+      </div>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Toggle dark mode">
+        🌙 Dark
+      </button>
+    </div>
+  </header>
+
+  <!-- Compatibility banner (hidden when supported) -->
+  <div id="compat-message" class="compat-banner" role="alert" hidden></div>
+
+  <main class="container">
+    <!-- Inline message region -->
+    <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+    <!-- ============ UPLOAD SECTION ============ -->
+    <section class="card" aria-labelledby="upload-heading">
+      <h2 id="upload-heading">1. Upload your image</h2>
+      <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="Drag and drop an image here, or press Enter to choose a file">
+        <img src="assets/icons/upload.svg" alt="" class="drop-icon" width="48" height="48" aria-hidden="true" />
+        <p class="drop-title">Drag &amp; drop an image here</p>
+        <p class="drop-sub">or</p>
+        <button id="choose-file-btn" class="btn btn--primary" type="button">Choose file</button>
+        <input id="file-input" type="file" accept="image/*" hidden />
+      </div>
+      <p class="hint">
+        Supported: PNG, JPG, JPEG, GIF, BMP, WebP. Maximum size: <strong>5 MB</strong>.
+        Processing happens entirely on your device.
+      </p>
+    </section>
+
+    <!-- ============ PREVIEW + SETTINGS ============ -->
+    <section class="card" aria-labelledby="preview-heading">
+      <h2 id="preview-heading">2. Preview &amp; settings</h2>
+
+      <div id="preview-section" class="preview-block" hidden>
+        <div class="preview-item">
+          <span class="preview-label">Original</span>
+          <img id="original-preview" class="preview-img" alt="Selected image preview" />
+          <span id="original-size" class="preview-meta">—</span>
+          <span id="original-dims" class="preview-meta">—</span>
+        </div>
+      </div>
+
+      <button id="settings-toggle" class="settings-toggle" type="button" aria-expanded="false" aria-controls="settings-panel">
+        <span>Current settings</span>
+        <span class="chevron" aria-hidden="true">▾</span>
+      </button>
+      <div id="settings-panel" class="settings-panel" hidden>
+        <div class="setting-row">
+          <label for="resize-select">Resize</label>
+          <select id="resize-select" class="select">
+            <option value="50">50%</option>
+            <option value="75">75%</option>
+            <option value="100" selected>100% (original)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="transparency-select">Transparency</label>
+          <select id="transparency-select" class="select">
+            <option value="preserve" selected>Preserve transparency</option>
+            <option value="replace">Replace with white</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="metadata-select">Metadata</label>
+          <select id="metadata-select" class="select">
+            <option value="remove" selected>Remove metadata</option>
+            <option value="preserve">Preserve where possible</option>
+          </select>
+        </div>
+        <p class="hint hint--small">
+          Note: browsers cannot read or carry over original file metadata through the
+          Canvas pipeline, so conversion always produces metadata-free output. Resize
+          preserves aspect ratio. These settings are saved on this device.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ CONVERSION SECTION ============ -->
+    <section class="card" aria-labelledby="convert-heading">
+      <h2 id="convert-heading">3. Convert</h2>
+      <button id="convert-btn" class="btn btn--primary btn--block" type="button" disabled>Convert to WebP</button>
+      <div id="progress-container" class="progress" hidden>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <span id="progress-label" class="progress-label"></span>
+      </div>
+    </section>
+
+    <!-- ============ RESULTS SECTION ============ -->
+    <section id="results-section" class="card" aria-labelledby="results-heading" hidden>
+      <h2 id="results-heading">4. Results</h2>
+      <div class="compare">
+        <div class="compare-item">
+          <span class="compare-label">Original</span>
+          <img id="result-original-preview" class="compare-img" alt="Original image" />
+          <span id="result-original-size" class="compare-meta">—</span>
+          <span id="result-original-dims" class="compare-meta">—</span>
+        </div>
+        <div class="compare-item">
+          <span class="compare-label">WebP</span>
+          <img id="converted-preview" class="compare-img" alt="Converted WebP image" />
+          <span id="converted-size" class="compare-meta">—</span>
+          <span id="converted-dims" class="compare-meta">—</span>
+        </div>
+      </div>
+      <p id="reduction-text" class="reduction"></p>
+      <button id="download-btn" class="btn btn--primary btn--block" type="button" disabled>Download WebP</button>
+
+      <div id="post-download" class="post-download" hidden>
+        <p class="post-download-text">What would you like to do next?</p>
+        <div class="post-download-actions">
+          <button id="convert-another-btn" class="btn" type="button">Convert another image</button>
+          <button id="keep-current-btn" class="btn btn--ghost" type="button">Keep current image</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONVERSION REPORT ============ -->
+    <section id="report-section" class="card" aria-labelledby="report-heading" hidden>
+      <h2 id="report-heading">Conversion report</h2>
+      <div id="report-body" class="report"></div>
+    </section>
+
+    <!-- ============ PRIVACY SECTION ============ -->
+    <section class="card card--accent" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">🔒 Your privacy is built in</h2>
+      <ul class="privacy-list">
+        <li>Images stay on your device — they are never uploaded.</li>
+        <li>No servers, no cloud, no network requests of any kind.</li>
+        <li>No tracking, no analytics, no accounts.</li>
+        <li>All processing uses your computer's CPU and RAM via the browser.</li>
+        <li>We never store your images, before or after conversion.</li>
+      </ul>
+    </section>
+
+    <!-- ============ HOW IT WORKS ============ -->
+    <section class="card" aria-labelledby="how-heading">
+      <h2 id="how-heading">How it works</h2>
+      <ol class="steps">
+        <li>Select an image (drag &amp; drop or file picker).</li>
+        <li>We validate the format and size in your browser.</li>
+        <li>Your image is drawn onto an off-screen Canvas.</li>
+        <li>The Canvas is encoded to WebP using your browser's encoder.</li>
+        <li>You download the WebP file — nothing ever left your device.</li>
+      </ol>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><span data-app-name>WebP Converter</span> <span data-version>v1.0.0</span></span>
+      <span class="footer-privacy">Private by design — no uploads, no tracking.</span>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/converter.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
